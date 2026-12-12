@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a1a2e">
+<title>Моя зарплата</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #0f0f1a; color: #e8e8f0; min-height:100vh; padding-bottom:80px;
+    font-size:16px;
+  }
+  .header {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    padding: 20px 16px 16px; position:sticky; top:0; z-index:10;
+    border-bottom:1px solid #2a2a45;
+  }
+  .header h1 { font-size:20px; font-weight:600; display:flex; align-items:center; gap:8px; }
+  .month-nav {
+    display:flex; align-items:center; justify-content:space-between;
+    margin-top:14px; background:#1e1e32; border-radius:12px; padding:6px;
+  }
+  .month-nav button {
+    background:#2a2a45; border:none; color:#e8e8f0; width:40px; height:40px;
+    border-radius:10px; font-size:20px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  }
+  .month-nav button:active { background:#3a3a5c; }
+  .month-nav span { font-weight:600; font-size:16px; }
+  .container { padding:16px; max-width:600px; margin:0 auto; }
+
+  .total-card {
+    background: linear-gradient(135deg, #2d4a3e 0%, #1a3a2e 100%);
+    border-radius:16px; padding:20px; margin-bottom:16px;
+    border:1px solid #3d6a55;
+  }
+  .total-card .label { font-size:13px; color:#9ad9b8; text-transform:uppercase; letter-spacing:0.5px; }
+  .total-card .amount { font-size:32px; font-weight:700; color:#7dffb3; margin:6px 0; }
+  .total-card .breakdown { display:flex; flex-wrap:wrap; gap:8px 16px; margin-top:12px; font-size:13px; color:#b8d9c8; }
+  .total-card .breakdown span b { color:#fff; }
+
+  .section-title { font-size:14px; color:#8888a8; text-transform:uppercase; letter-spacing:0.5px; margin:20px 0 10px; }
+
+  .shift-card {
+    background:#1a1a2e; border-radius:14px; padding:14px 16px; margin-bottom:10px;
+    border:1px solid #2a2a45; position:relative;
+  }
+  .shift-card .shift-head { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; }
+  .shift-card .date { font-weight:600; font-size:15px; }
+  .shift-card .sum { font-weight:700; font-size:17px; color:#7dffb3; }
+  .shift-card .details { font-size:13px; color:#9999b8; line-height:1.7; }
+  .shift-card .del {
+    position:absolute; top:10px; right:10px; background:transparent; border:none;
+    color:#ff6b6b; font-size:18px; cursor:pointer; padding:4px 8px; display:none;
+  }
+  .shift-card:active .del { display:block; }
+  .empty { text-align:center; color:#666680; padding:40px 20px; font-size:15px; line-height:1.6; }
+
+  .fab {
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+    background:linear-gradient(135deg, #4a6cf7, #6a3df7); color:#fff; border:none;
+    padding:16px 32px; border-radius:50px; font-size:16px; font-weight:600;
+    box-shadow:0 8px 24px rgba(74,108,247,0.4); cursor:pointer; z-index:20;
+    display:flex; align-items:center; gap:8px;
+  }
+  .fab:active { transform:translateX(-50%) scale(0.96); }
+
+  .modal-bg {
+    position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:100;
+    display:none; align-items:flex-end; justify-content:center;
+  }
+  .modal-bg.active { display:flex; }
+  .modal {
+    background:#1a1a2e; border-radius:20px 20px 0 0; width:100%; max-width:600px;
+    padding:24px 20px 32px; max-height:90vh; overflow-y:auto;
+    animation:slideUp 0.25s ease;
+  }
+  @keyframes slideUp { from { transform:translateY(100%); } to { transform:translateY(0); } }
+  .modal h2 { font-size:19px; margin-bottom:20px; }
+
+  .field { margin-bottom:16px; }
+  .field label { display:block; font-size:13px; color:#9999b8; margin-bottom:6px; }
+  .field input[type="date"], .field input[type="number"], .field input[type="text"] {
+    width:100%; background:#0f0f1a; border:1px solid #2a2a45; border-radius:10px;
+    padding:14px; color:#e8e8f0; font-size:16px; outline:none;
+  }
+  .field input:focus { border-color:#4a6cf7; }
+
+  .toggle-row { display:flex; gap:8px; }
+  .toggle-btn {
+    flex:1; padding:13px; background:#0f0f1a; border:1px solid #2a2a45; border-radius:10px;
+    color:#9999b8; font-size:14px; cursor:pointer; text-align:center;
+  }
+  .toggle-btn.active { background:#4a6cf7; border-color:#4a6cf7; color:#fff; font-weight:600; }
+
+  .banquet-item { display:flex; gap:8px; margin-bottom:8px; align-items:center; }
+  .banquet-item input { flex:1; }
+  .banquet-item .remove-b {
+    background:#3a1a1a; border:none; color:#ff6b6b; width:44px; height:44px;
+    border-radius:10px; font-size:20px; cursor:pointer;
+  }
+  .add-banquet {
+    background:#1e1e32; border:1px dashed #4a4a6a; color:#8888c8; width:100%;
+    padding:12px; border-radius:10px; font-size:14px; cursor:pointer; margin-top:4px;
+  }
+
+  .modal-actions { display:flex; gap:10px; margin-top:24px; }
+  .modal-actions button { flex:1; padding:16px; border-radius:12px; font-size:16px; font-weight:600; border:none; cursor:pointer; }
+  .btn-cancel { background:#2a2a45; color:#cccce0; }
+  .btn-save { background:linear-gradient(135deg, #4a6cf7, #6a3df7); color:#fff; }
+
+  .preview-sum { background:#0f0f1a; border-radius:12px; padding:14px; margin-top:8px; border:1px solid #2a2a45; }
+  .preview-sum .row { display:flex; justify-content:space-between; font-size:14px; color:#9999b8; padding:4px 0; }
+  .preview-sum .row.total { border-top:1px solid #2a2a45; margin-top:6px; padding-top:10px; font-size:17px; font-weight:700; color:#7dffb3; }
+
+  .toolbar { display:flex; gap:10px; margin-top:24px; }
+  .toolbar button {
+    flex:1; padding:14px; background:#1a1a2e; border:1px solid #2a2a45; border-radius:12px;
+    color:#8888b8; font-size:13px; cursor:pointer;
+  }
+  .toast {
+    position:fixed; bottom:100px; left:50%; transform:translateX(-50%);
+    background:#2d4a3e; color:#7dffb3; padding:12px 24px; border-radius:12px;
+    font-size:14px; z-index:200; opacity:0; transition:opacity 0.3s; pointer-events:none;
+  }
+  .toast.show { opacity:1; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>💰 Моя зарплата</h1>
+  <div class="month-nav">
+    <button onclick="changeMonth(-1)">‹</button>
+    <span id="monthLabel">—</span>
+    <button onclick="changeMonth(1)">›</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="total-card">
+    <div class="label">Итого за месяц</div>
+    <div class="amount" id="monthTotal">0 ₽</div>
+    <div class="breakdown">
+      <span>Смен: <b id="statShifts">0</b></span>
+      <span>База: <b id="statBase">0 ₽</b></span>
+      <span>Банкеты: <b id="statBanquet">0 ₽</b></span>
+      <span>Выручка: <b id="statRevenue">0 ₽</b></span>
+      <span>Премии: <b id="statBonus">0 ₽</b></span>
+    </div>
+  </div>
+
+  <div class="section-title">Смены месяца</div>
+  <div id="shiftsList"></div>
+
+  <div class="toolbar">
+    <button onclick="exportCSV()">📤 CSV</button>
+    <button onclick="exportJSON()">💾 Бэкап</button>
+    <button onclick="document.getElementById('importFile').click()">📥 Импорт</button>
+  </div>
+  <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)">
+</div>
+
+<button class="fab" onclick="openModal()">＋ Добавить смену</button>
+
+<!-- Модальное окно -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h2>Новая смена</h2>
+
+    <div class="field">
+      <label>Дата</label>
+      <input type="date" id="inpDate">
+    </div>
+
+    <div class="field">
+      <label>Банкеты</label>
+      <div id="banquetsList"></div>
+      <button class="add-banquet" onclick="addBanquetRow()">＋ Добавить банкет</button>
+    </div>
+
+    <div class="field">
+      <label>Выручка за смену ≥ 100 000 ₽?</label>
+      <div class="toggle-row">
+        <div class="toggle-btn active" id="revNo" onclick="setRevenue(false)">Нет</div>
+        <div class="toggle-btn" id="revYes" onclick="setRevenue(true)">Да (+500 ₽)</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Премия, ₽ (если есть)</label>
+      <input type="number" id="inpBonus" placeholder="0" min="0" oninput="updatePreview()">
+    </div>
+
+    <div class="preview-sum">
+      <div class="row"><span>База</span><span>5 000 ₽</span></div>
+      <div class="row"><span>Банкеты</span><span id="prevBanquet">0 ₽</span></div>
+      <div class="row"><span>Выручка</span><span id="prevRevenue">0 ₽</span></div>
+      <div class="row"><span>Премия</span><span id="prevBonus">0 ₽</span></div>
+      <div class="row total"><span>Итого</span><span id="prevTotal">5 000 ₽</span></div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Отмена</button>
+      <button class="btn-save" onclick="saveShift()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let db;
+const DB_NAME = 'salaryDB';
+const STORE = 'shifts';
+
+function initDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = e => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains(STORE)) {
+        d.createObjectStore(STORE, { keyPath: 'id', autoIncrement: true });
+      }
+    };
+    req.onsuccess = e => { db = e.target.result; resolve(); };
+    req.onerror = e => reject(e.target.error);
+  });
+}
+
+function dbAdd(shift) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const req = tx.objectStore(STORE).add(shift);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function dbGetAll() {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readonly');
+    const req = tx.objectStore(STORE).getAll();
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function dbDelete(id) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const req = tx.objectStore(STORE).delete(id);
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function dbClear() {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const req = tx.objectStore(STORE).clear();
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+
+let viewYear = new Date().getFullYear();
+let viewMonth = new Date().getMonth();
+let revenueFlag = false;
+let banquetRows = [];
+
+const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+
+function calcBanquet(amount) {
+  if (!amount || amount <= 0) return 0;
+  return amount < 10000 ? 250 : 500;
+}
+
+function calcShift(shift) {
+  const base = 5000;
+  const banquets = (shift.banquets || []).reduce((s, a) => s + calcBanquet(a), 0);
+  const revenue = shift.revenue ? 500 : 0;
+  const bonus = shift.bonus || 0;
+  return { base, banquets, revenue, bonus, total: base + banquets + revenue + bonus };
+}
+
+function fmt(n) {
+  return n.toLocaleString('ru-RU') + ' ₽';
+}
+
+async function render() {
+  document.getElementById('monthLabel').textContent = MONTHS[viewMonth] + ' ' + viewYear;
+  const all = await dbGetAll();
+  const prefix = viewYear + '-' + String(viewMonth + 1).padStart(2, '0');
+  const monthShifts = all
+    .filter(s => s.date && s.date.startsWith(prefix))
+    .sort((a, b) => b.date.localeCompare(a.date));
+
+  const list = document.getElementById('shiftsList');
+  let tot = { base:0, banquets:0, revenue:0, bonus:0, total:0 };
+
+  if (monthShifts.length === 0) {
+    list.innerHTML = '<div class="empty">Пока нет смен за этот месяц.<br>Нажмите «＋ Добавить смену»</div>';
+  } else {
+    list.innerHTML = monthShifts.map(s => {
+      const c = calcShift(s);
+      tot.base += c.base; tot.banquets += c.banquets;
+      tot.revenue += c.revenue; tot.bonus += c.bonus; tot.total += c.total;
+
+      const parts = [];
+      parts.push('База 5 000 ₽');
+      if (c.banquets > 0) {
+        const bn = (s.banquets || []).map(a => fmt(a)).join(', ');
+        parts.push('Банкеты: ' + bn + ' = +' + fmt(c.banquets));
+      }
+      if (c.revenue > 0) parts.push('Выручка +500 ₽');
+      if (c.bonus > 0) parts.push('Премия +' + fmt(c.bonus));
+
+      const d = new Date(s.date + 'T00:00:00');
+      const dateStr = d.getDate() + ' ' + MONTHS[d.getMonth()].toLowerCase();
+
+      return `<div class="shift-card">
+        <button class="del" onclick="delShift(${s.id})">✕</button>
+        <div class="shift-head">
+          <span class="date">${dateStr}</span>
+          <span class="sum">${fmt(c.total)}</span>
+        </div>
+        <div class="details">${parts.join('<br>')}</div>
+      </div>`;
+    }).join('');
+  }
+
+  document.getElementById('monthTotal').textContent = fmt(tot.total);
+  document.getElementById('statShifts').textContent = monthShifts.length;
+  document.getElementById('statBase').textContent = fmt(tot.base);
+  document.getElementById('statBanquet').textContent = fmt(tot.banquets);
+  document.getElementById('statRevenue').textContent = fmt(tot.revenue);
+  document.getElementById('statBonus').textContent = fmt(tot.bonus);
+}
+
+function openModal() {
+  const today = new Date();
+  document.getElementById('inpDate').value =
+    today.getFullYear() + '-' + String(today.getMonth()+1).padStart(2,'0') + '-' + String(today.getDate()).padStart(2,'0');
+  document.getElementById('inpBonus').value = '';
+  document.getElementById('banquetsList').innerHTML = '';
+  banquetRows = [];
+  revenueFlag = false;
+  setRevenue(false);
+  updatePreview();
+  document.getElementById('modalBg').classList.add('active');
+}
+
+function closeModal() {
+  document.getElementById('modalBg').classList.remove('active');
+}
+
+function setRevenue(v) {
+  revenueFlag = v;
+  document.getElementById('revNo').classList.toggle('active', !v);
+  document.getElementById('revYes').classList.toggle('active', v);
+  updatePreview();
+}
+
+function addBanquetRow() {
+  banquetRows.push('');
+  renderBanquetRows();
+  updatePreview();
+}
+
+function removeBanquetRow(i) {
+  banquetRows.splice(i, 1);
+  renderBanquetRows();
+  updatePreview();
+}
+
+function renderBanquetRows() {
+  const el = document.getElementById('banquetsList');
+  if (banquetRows.length === 0) { el.innerHTML = ''; return; }
+  el.innerHTML = banquetRows.map((val, i) =>
+    `<div class="banquet-item">
+      <input type="number" placeholder="Сумма банкета, ₽" min="0"
+        value="${val}" oninput="setBanquet(${i}, this.value)">
+      <button class="remove-b" onclick="removeBanquetRow(${i})">✕</button>
+    </div>`
+  ).join('');
+}
+
+function setBanquet(i, val) {
+  banquetRows[i] = val;
+  updatePreview();
+}
+
+function updatePreview() {
+  const banquets = banquetRows.reduce((s, v) => s + calcBanquet(parseFloat(v) || 0), 0);
+  const revenue = revenueFlag ? 500 : 0;
+  const bonus = parseFloat(document.getElementById('inpBonus').value) || 0;
+  const total = 5000 + banquets + revenue + bonus;
+
+  document.getElementById('prevBanquet').textContent = fmt(banquets);
+  document.getElementById('prevRevenue').textContent = fmt(revenue);
+  document.getElementById('prevBonus').textContent = fmt(bonus);
+  document.getElementById('prevTotal').textContent = fmt(total);
+}
+
+async function saveShift() {
+  const date = document.getElementById('inpDate').value;
+  if (!date) { showToast('Выберите дату'); return; }
+  const bonus = parseFloat(document.getElementById('inpBonus').value) || 0;
+  const banquets = banquetRows.map(v => parseFloat(v) || 0).filter(v => v > 0);
+
+  await dbAdd({ date, banquets, revenue: revenueFlag, bonus });
+  closeModal();
+  await render();
+  showToast('Смена сохранена ✓');
+}
+
+async function delShift(id) {
+  if (!confirm('Удалить смену?')) return;
+  await dbDelete(id);
+  await render();
+  showToast('Смена удалена');
+}
+
+function changeMonth(d) {
+  viewMonth += d;
+  if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+  if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+  render();
+}
+
+async function exportCSV() {
+  const all = await dbGetAll();
+  const prefix = viewYear + '-' + String(viewMonth + 1).padStart(2, '0');
+  const monthShifts = all.filter(s => s.date && s.date.startsWith(prefix)).sort((a,b) => a.date.localeCompare(b.date));
+  if (monthShifts.length === 0) { showToast('Нет смен за этот месяц'); return; }
+
+  let csv = 'Дата;База;Банкеты;Выручка;Премия;Итого\n';
+  monthShifts.forEach(s => {
+    const c = calcShift(s);
+    csv += `${s.date};${c.base};${c.banquets};${c.revenue};${c.bonus};${c.total}\n`;
+  });
+  downloadFile(csv, 'salary_' + prefix + '.csv', 'text/csv;charset=utf-8');
+  showToast('CSV сохранён');
+}
+
+async function exportJSON() {
+  const all = await dbGetAll();
+  if (all.length === 0) { showToast('Нет данных для бэкапа'); return; }
+  downloadFile(JSON.stringify(all, null, 2), 'salary_backup.json', 'application/json');
+  showToast('Резервная копия сохранена');
+}
+
+function downloadFile(content, name, type) {
+  const blob = new Blob(['\ufeff' + content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function importJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const text = await file.text();
+  try {
+    const data = JSON.parse(text);
+    if (!Array.isArray(data)) throw new Error('Неверный формат');
+    if (!confirm(`Импортировать ${data.length} смен? Текущие данные будут удалены.`)) return;
+    await dbClear();
+    for (const s of data) {
+      await dbAdd({
+        date: s.date,
+        banquets: s.banquets || [],
+        revenue: !!s.revenue,
+        bonus: s.bonus || 0
+      });
+    }
+    await render();
+    showToast('Импорт завершён ✓');
+  } catch (err) {
+    showToast('Ошибка импорта: ' + err.message);
+  }
+  e.target.value = '';
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+initDB().then(() => {
+  render();
+}).catch(err => {
+  alert('Ошибка базы данных: ' + err.message);
+});
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
