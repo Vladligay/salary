@@ -1,4 +1,4 @@
-const CACHE = 'salary-v2';
+const CACHE = 'salary-v3';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', e => {
