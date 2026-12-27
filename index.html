@@ -120,6 +120,7 @@
   <button class="primary" id="addBtn">+ Смена</button>
   <button class="primary" id="bulkBtn">+ Несколько смен</button>
   <button class="good" id="markAllPaid">✓ Отметить всё выплаченным</button>
+  <button class="ghost" id="copyReport">📋 Скопировать отчёт</button>
 </div>
 
 <div id="shiftList"></div>
@@ -538,6 +539,93 @@ document.getElementById('markAllPaid').onclick = async () => {
   for (const s of shifts) { s.paid = true; await dbUpdate(s); }
   await refresh();
   toast('Все смены месяца выплачены');
+};
+/* ===== Генерация текстового отчёта для копирования ===== */
+function generateReport(shifts) {
+  const sorted = [...shifts].sort((a, b) => a.date.localeCompare(b.date));
+  const monthLabel = currentDate.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+  const dd = s => String(parseLocalDate(s.date).getDate()).padStart(2, '0');
+  const dm = s => {
+    const d = parseLocalDate(s.date);
+    return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}`;
+  };
+  const lines = [];
+  lines.push(`📅 Отчёт за ${monthLabel}`);
+  lines.push('');
+  lines.push(`1. Смены: ${sorted.length}`);
+  lines.push(`Даты: ${sorted.map(dd).join(', ')}`);
+  lines.push('');
+
+  const banquetShifts = sorted.filter(s => s.banquets?.length);
+  lines.push('2. Банкеты:');
+  if (!banquetShifts.length) {
+    lines.push('• нет');
+  } else {
+    let totalBanquetEarn = 0;
+    for (const s of banquetShifts) {
+      const parts = s.banquets.map(b => {
+        const earn = b >= 10000 ? 500 : 250;
+        return `${fmt.format(b)} ₽ (${earn} ₽)`;
+      });
+      const dayEarn = s.banquets.reduce((sum, b) => sum + (b >= 10000 ? 500 : 250), 0);
+      totalBanquetEarn += dayEarn;
+      lines.push(`• ${dm(s)} — ${parts.join(' + ')} = ${fmt.format(dayEarn)} ₽`);
+    }
+    lines.push(`Итого за банкеты: ${fmt.format(totalBanquetEarn)} ₽`);
+  }
+  lines.push('');
+
+  const revenueShifts = sorted.filter(s => s.revenue);
+  lines.push('3. Выручка 100к+:');
+  if (!revenueShifts.length) {
+    lines.push('• нет');
+  } else {
+    lines.push(`Дни: ${revenueShifts.map(dm).join(', ')}`);
+    lines.push(`Итого: ${fmt.format(revenueShifts.length * 500)} ₽`);
+  }
+  lines.push('');
+
+  const bonusShifts = sorted.filter(s => s.bonus && s.bonus > 0);
+  if (bonusShifts.length) {
+    lines.push('4. Доплаты:');
+    let totalBonus = 0;
+    for (const s of bonusShifts) {
+      totalBonus += s.bonus;
+      lines.push(`• ${dm(s)} — ${fmt.format(s.bonus)} ₽`);
+    }
+    lines.push(`Итого доплат: ${fmt.format(totalBonus)} ₽`);
+    lines.push('');
+  }
+
+  const total = sorted.reduce((sum, s) => sum + s.total, 0);
+  lines.push('─────────────────');
+  lines.push(`ИТОГО: ${fmt.format(total)} ₽`);
+  return lines.join('\n');
+}
+document.getElementById('copyReport').onclick = async () => {
+  const y = currentDate.getFullYear();
+  const m = currentDate.getMonth();
+  const shifts = shiftsOfMonth(allShifts, y, m);
+  if (!shifts.length) { toast('Смен за этот месяц нет'); return; }
+  const text = generateReport(shifts);
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('Отчёт скопирован — вставляй куда нужно');
+  } catch (err) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      toast('Отчёт скопирован — вставляй куда нужно');
+    } catch (e2) {
+      toast('Не удалось скопировать');
+    }
+    document.body.removeChild(ta);
+  }
 };
 document.getElementById('exportJson').onclick = async () => {
   const data = await dbGetAll();
