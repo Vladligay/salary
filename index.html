@@ -3,506 +3,605 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#1a1a2e">
 <title>Моя зарплата</title>
+<link rel="manifest" href="manifest.json">
 <style>
-  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root {
+    --bg: #14171c; --panel: #1d2128; --panel-2: #262b33;
+    --text: #e6e8ec; --muted: #8b93a1; --accent: #4f8cff;
+    --good: #2ecc71; --warn: #f5a623; --bad: #e74c3c;
+  }
+  * { box-sizing: border-box; }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background: #0f0f1a; color: #e8e8f0; min-height:100vh; padding-bottom:80px;
-    font-size:16px;
+    margin: 0; padding: 16px; font-family: system-ui, -apple-system, sans-serif;
+    background: var(--bg); color: var(--text); max-width: 720px; margin: 0 auto;
   }
-  .header {
-    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-    padding: 20px 16px 16px; position:sticky; top:0; z-index:10;
-    border-bottom:1px solid #2a2a45;
-  }
-  .header h1 { font-size:20px; font-weight:600; display:flex; align-items:center; gap:8px; }
-  .month-nav {
-    display:flex; align-items:center; justify-content:space-between;
-    margin-top:14px; background:#1e1e32; border-radius:12px; padding:6px;
-  }
+  h1 { font-size: 20px; margin: 0 0 12px; }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+  .month-nav { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
   .month-nav button {
-    background:#2a2a45; border:none; color:#e8e8f0; width:40px; height:40px;
-    border-radius:10px; font-size:20px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+    background: var(--panel-2); color: var(--text); border: 0;
+    padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 16px;
   }
-  .month-nav button:active { background:#3a3a5c; }
-  .month-nav span { font-weight:600; font-size:16px; }
-  .container { padding:16px; max-width:600px; margin:0 auto; }
-
-  .total-card {
-    background: linear-gradient(135deg, #2d4a3e 0%, #1a3a2e 100%);
-    border-radius:16px; padding:20px; margin-bottom:16px;
-    border:1px solid #3d6a55;
+  .month-nav span { font-weight: 600; font-size: 16px; }
+  .summary {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    background: var(--panel); padding: 12px; border-radius: 12px; margin-bottom: 16px;
   }
-  .total-card .label { font-size:13px; color:#9ad9b8; text-transform:uppercase; letter-spacing:0.5px; }
-  .total-card .amount { font-size:32px; font-weight:700; color:#7dffb3; margin:6px 0; }
-  .total-card .breakdown { display:flex; flex-wrap:wrap; gap:8px 16px; margin-top:12px; font-size:13px; color:#b8d9c8; }
-  .total-card .breakdown span b { color:#fff; }
-
-  .section-title { font-size:14px; color:#8888a8; text-transform:uppercase; letter-spacing:0.5px; margin:20px 0 10px; }
-
-  .shift-card {
-    background:#1a1a2e; border-radius:14px; padding:14px 16px; margin-bottom:10px;
-    border:1px solid #2a2a45; position:relative;
+  .summary-item { text-align: center; }
+  .summary-item .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .summary-item .value { font-size: 17px; font-weight: 700; margin-top: 4px; }
+  .value.paid { color: var(--good); }
+  .value.remaining { color: var(--warn); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  button.primary { background: var(--accent); color: #fff; border: 0; padding: 10px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+  button.secondary { background: var(--panel-2); color: var(--text); border: 0; padding: 10px 14px; border-radius: 8px; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--panel-2); padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+  button.good { background: var(--good); color: #000; border: 0; padding: 10px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  .shift {
+    background: var(--panel); border-radius: 10px; padding: 12px; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 12px;
   }
-  .shift-card .shift-head { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; }
-  .shift-card .date { font-weight:600; font-size:15px; }
-  .shift-card .sum { font-weight:700; font-size:17px; color:#7dffb3; }
-  .shift-card .details { font-size:13px; color:#9999b8; line-height:1.7; }
-  .shift-card .del {
-    position:absolute; top:10px; right:10px; background:transparent; border:none;
-    color:#ff6b6b; font-size:18px; cursor:pointer; padding:4px 8px; display:none;
+  .shift.paid { background: #1a2a1f; }
+  .shift .date { font-weight: 700; min-width: 90px; font-size: 14px; }
+  .shift .info { flex: 1; font-size: 13px; color: var(--muted); }
+  .shift .total { font-weight: 700; font-size: 15px; }
+  .shift .icons { display: flex; gap: 4px; }
+  .shift .icons button {
+    background: transparent; border: 0; cursor: pointer; font-size: 18px; padding: 4px;
+    color: var(--muted); border-radius: 6px;
   }
-  .shift-card:active .del { display:block; }
-  .empty { text-align:center; color:#666680; padding:40px 20px; font-size:15px; line-height:1.6; }
-
-  .fab {
-    position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
-    background:linear-gradient(135deg, #4a6cf7, #6a3df7); color:#fff; border:none;
-    padding:16px 32px; border-radius:50px; font-size:16px; font-weight:600;
-    box-shadow:0 8px 24px rgba(74,108,247,0.4); cursor:pointer; z-index:20;
-    display:flex; align-items:center; gap:8px;
-  }
-  .fab:active { transform:translateX(-50%) scale(0.96); }
-
-  .modal-bg {
-    position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:100;
-    display:none; align-items:flex-end; justify-content:center;
-  }
-  .modal-bg.active { display:flex; }
+  .shift .icons button:hover { background: var(--panel-2); }
+  .paid-toggle { font-size: 18px; }
+  .empty { text-align: center; color: var(--muted); padding: 32px 0; font-size: 14px; }
+  .footer-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--panel-2); }
   .modal {
-    background:#1a1a2e; border-radius:20px 20px 0 0; width:100%; max-width:600px;
-    padding:24px 20px 32px; max-height:90vh; overflow-y:auto;
-    animation:slideUp 0.25s ease;
+    position: fixed; inset: 0; background: rgba(0,0,0,.6);
+    display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
   }
-  @keyframes slideUp { from { transform:translateY(100%); } to { transform:translateY(0); } }
-  .modal h2 { font-size:19px; margin-bottom:20px; }
-
-  .field { margin-bottom:16px; }
-  .field label { display:block; font-size:13px; color:#9999b8; margin-bottom:6px; }
-  .field input[type="date"], .field input[type="number"], .field input[type="text"] {
-    width:100%; background:#0f0f1a; border:1px solid #2a2a45; border-radius:10px;
-    padding:14px; color:#e8e8f0; font-size:16px; outline:none;
+  .modal.open { display: flex; }
+  .modal-content {
+    background: var(--panel); border-radius: 14px; padding: 20px;
+    width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto;
   }
-  .field input:focus { border-color:#4a6cf7; }
-
-  .toggle-row { display:flex; gap:8px; }
-  .toggle-btn {
-    flex:1; padding:13px; background:#0f0f1a; border:1px solid #2a2a45; border-radius:10px;
-    color:#9999b8; font-size:14px; cursor:pointer; text-align:center;
+  .modal-content form { display: flex; flex-direction: column; gap: 12px; }
+  .modal-content label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+  .modal-content input[type="date"],
+  .modal-content input[type="number"],
+  .modal-content input[type="text"] {
+    background: var(--panel-2); border: 0; border-radius: 8px;
+    padding: 10px 12px; color: var(--text); font-size: 15px;
   }
-  .toggle-btn.active { background:#4a6cf7; border-color:#4a6cf7; color:#fff; font-weight:600; }
-
-  .banquet-item { display:flex; gap:8px; margin-bottom:8px; align-items:center; }
-  .banquet-item input { flex:1; }
-  .banquet-item .remove-b {
-    background:#3a1a1a; border:none; color:#ff6b6b; width:44px; height:44px;
-    border-radius:10px; font-size:20px; cursor:pointer;
+  .modal-content label.checkbox { flex-direction: row; align-items: center; gap: 8px; }
+  .modal-content label.checkbox input { width: auto; }
+  .preview { background: var(--panel-2); padding: 12px; border-radius: 8px; text-align: center; font-size: 15px; }
+  .preview strong { color: var(--accent); }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+  .weekdays { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .weekdays label { flex-direction: row; align-items: center; gap: 6px; font-size: 13px; padding: 6px; background: var(--panel-2); border-radius: 6px; cursor: pointer; }
+  .conflicts { color: var(--warn); font-size: 13px; padding: 8px; background: rgba(245,166,35,.1); border-radius: 8px; }
+  .conflicts button { margin-left: 8px; font-size: 12px; }
+  #toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--panel-2); color: var(--text); padding: 10px 20px;
+    border-radius: 8px; font-size: 14px; opacity: 0; pointer-events: none;
+    transition: opacity .2s; z-index: 200;
   }
-  .add-banquet {
-    background:#1e1e32; border:1px dashed #4a4a6a; color:#8888c8; width:100%;
-    padding:12px; border-radius:10px; font-size:14px; cursor:pointer; margin-top:4px;
-  }
-
-  .modal-actions { display:flex; gap:10px; margin-top:24px; }
-  .modal-actions button { flex:1; padding:16px; border-radius:12px; font-size:16px; font-weight:600; border:none; cursor:pointer; }
-  .btn-cancel { background:#2a2a45; color:#cccce0; }
-  .btn-save { background:linear-gradient(135deg, #4a6cf7, #6a3df7); color:#fff; }
-
-  .preview-sum { background:#0f0f1a; border-radius:12px; padding:14px; margin-top:8px; border:1px solid #2a2a45; }
-  .preview-sum .row { display:flex; justify-content:space-between; font-size:14px; color:#9999b8; padding:4px 0; }
-  .preview-sum .row.total { border-top:1px solid #2a2a45; margin-top:6px; padding-top:10px; font-size:17px; font-weight:700; color:#7dffb3; }
-
-  .toolbar { display:flex; gap:10px; margin-top:24px; }
-  .toolbar button {
-    flex:1; padding:14px; background:#1a1a2e; border:1px solid #2a2a45; border-radius:12px;
-    color:#8888b8; font-size:13px; cursor:pointer;
-  }
-  .toast {
-    position:fixed; bottom:100px; left:50%; transform:translateX(-50%);
-    background:#2d4a3e; color:#7dffb3; padding:12px 24px; border-radius:12px;
-    font-size:14px; z-index:200; opacity:0; transition:opacity 0.3s; pointer-events:none;
-  }
-  .toast.show { opacity:1; }
+  #toast.show { opacity: 1; }
 </style>
 </head>
 <body>
 
-<div class="header">
-  <h1>💰 Моя зарплата</h1>
-  <div class="month-nav">
-    <button onclick="changeMonth(-1)">‹</button>
-    <span id="monthLabel">—</span>
-    <button onclick="changeMonth(1)">›</button>
+<h1>💰 Моя зарплата</h1>
+
+<div class="month-nav">
+  <button id="prevMonth">◀</button>
+  <span id="monthLabel"></span>
+  <button id="nextMonth">▶</button>
+</div>
+
+<div class="summary">
+  <div class="summary-item">
+    <div class="label">Начислено</div>
+    <div class="value" id="sumAccrued">0 ₽</div>
+  </div>
+  <div class="summary-item">
+    <div class="label">Выплачено</div>
+    <div class="value paid" id="sumPaid">0 ₽</div>
+  </div>
+  <div class="summary-item">
+    <div class="label">Осталось</div>
+    <div class="value remaining" id="sumRemaining">0 ₽</div>
   </div>
 </div>
 
-<div class="container">
-  <div class="total-card">
-    <div class="label">Итого за месяц</div>
-    <div class="amount" id="monthTotal">0 ₽</div>
-    <div class="breakdown">
-      <span>Смен: <b id="statShifts">0</b></span>
-      <span>База: <b id="statBase">0 ₽</b></span>
-      <span>Банкеты: <b id="statBanquet">0 ₽</b></span>
-      <span>Выручка: <b id="statRevenue">0 ₽</b></span>
-      <span>Премии: <b id="statBonus">0 ₽</b></span>
-    </div>
-  </div>
-
-  <div class="section-title">Смены месяца</div>
-  <div id="shiftsList"></div>
-
-  <div class="toolbar">
-    <button onclick="exportCSV()">📤 CSV</button>
-    <button onclick="exportJSON()">💾 Бэкап</button>
-    <button onclick="document.getElementById('importFile').click()">📥 Импорт</button>
-  </div>
-  <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)">
+<div class="actions">
+  <button class="primary" id="addBtn">+ Смена</button>
+  <button class="primary" id="bulkBtn">+ Несколько смен</button>
+  <button class="good" id="markAllPaid">✓ Отметить всё выплаченным</button>
 </div>
 
-<button class="fab" onclick="openModal()">＋ Добавить смену</button>
+<div id="shiftList"></div>
 
-<!-- Модальное окно -->
-<div class="modal-bg" id="modalBg">
-  <div class="modal">
-    <h2>Новая смена</h2>
+<div class="footer-actions">
+  <button class="ghost" id="exportJson">Экспорт JSON</button>
+  <button class="ghost" id="exportCsv">Экспорт CSV</button>
+  <button class="ghost" id="importBtn">Импорт</button>
+  <input type="file" id="importFile" accept=".json" hidden>
+  <button class="ghost" id="clearAll">Очистить всё</button>
+</div>
 
-    <div class="field">
-      <label>Дата</label>
-      <input type="date" id="inpDate">
-    </div>
-
-    <div class="field">
-      <label>Банкеты</label>
-      <div id="banquetsList"></div>
-      <button class="add-banquet" onclick="addBanquetRow()">＋ Добавить банкет</button>
-    </div>
-
-    <div class="field">
-      <label>Выручка за смену ≥ 100 000 ₽?</label>
-      <div class="toggle-row">
-        <div class="toggle-btn active" id="revNo" onclick="setRevenue(false)">Нет</div>
-        <div class="toggle-btn" id="revYes" onclick="setRevenue(true)">Да (+500 ₽)</div>
+<div class="modal" id="shiftModal">
+  <div class="modal-content">
+    <h2 id="shiftModalTitle">Новая смена</h2>
+    <form id="shiftForm">
+      <input type="hidden" id="shiftId">
+      <label>Дата
+        <input type="date" id="shiftDate" required>
+      </label>
+      <label>Банкеты (суммы через запятую)
+        <input type="text" id="shiftBanquets" placeholder="15000, 8000">
+      </label>
+      <label class="checkbox">
+        <input type="checkbox" id="shiftRevenue">
+        Выручка (+500 ₽)
+      </label>
+      <label>Премия, ₽
+        <input type="number" id="shiftBonus" min="0" value="0">
+      </label>
+      <div class="preview">Итог: <strong id="shiftTotal">5 000 ₽</strong></div>
+      <div class="modal-actions">
+        <button type="button" class="secondary" id="shiftCancel">Отмена</button>
+        <button type="submit" class="primary">Сохранить</button>
       </div>
-    </div>
-
-    <div class="field">
-      <label>Премия, ₽ (если есть)</label>
-      <input type="number" id="inpBonus" placeholder="0" min="0" oninput="updatePreview()">
-    </div>
-
-    <div class="preview-sum">
-      <div class="row"><span>База</span><span>5 000 ₽</span></div>
-      <div class="row"><span>Банкеты</span><span id="prevBanquet">0 ₽</span></div>
-      <div class="row"><span>Выручка</span><span id="prevRevenue">0 ₽</span></div>
-      <div class="row"><span>Премия</span><span id="prevBonus">0 ₽</span></div>
-      <div class="row total"><span>Итого</span><span id="prevTotal">5 000 ₽</span></div>
-    </div>
-
-    <div class="modal-actions">
-      <button class="btn-cancel" onclick="closeModal()">Отмена</button>
-      <button class="btn-save" onclick="saveShift()">Сохранить</button>
-    </div>
+    </form>
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="modal" id="bulkModal">
+  <div class="modal-content">
+    <h2>Быстрое добавление смен</h2>
+    <form id="bulkForm">
+      <label>С
+        <input type="date" id="bulkFrom" required>
+      </label>
+      <label>По
+        <input type="date" id="bulkTo" required>
+      </label>
+      <label>Дни недели</label>
+      <div class="weekdays">
+        <label><input type="checkbox" value="1"> Пн</label>
+        <label><input type="checkbox" value="2"> Вт</label>
+        <label><input type="checkbox" value="3"> Ср</label>
+        <label><input type="checkbox" value="4"> Чт</label>
+        <label><input type="checkbox" value="5"> Пт</label>
+        <label><input type="checkbox" value="6"> Сб</label>
+        <label><input type="checkbox" value="0"> Вс</label>
+      </div>
+      <label>Банкеты по умолчанию (через запятую)
+        <input type="text" id="bulkBanquets" placeholder="15000">
+      </label>
+      <label class="checkbox">
+        <input type="checkbox" id="bulkRevenue">
+        Выручка (+500 ₽) во все смены
+      </label>
+      <label>Премия по умолчанию, ₽
+        <input type="number" id="bulkBonus" min="0" value="0">
+      </label>
+      <div class="preview" id="bulkPreview">Выбери диапазон и дни</div>
+      <div id="bulkConflicts"></div>
+      <div class="modal-actions">
+        <button type="button" class="secondary" id="bulkCancel">Отмена</button>
+        <button type="submit" class="primary" id="bulkSubmit">Добавить</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toast"></div>
 
 <script>
+const BASE = 5000;
+const fmt = new Intl.NumberFormat('ru-RU');
+const money = n => fmt.format(Math.round(n)) + ' ₽';
+const todayStr = () => formatDate(new Date());
+function formatDate(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+function parseLocalDate(s) {
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+function parseBanquets(str) {
+  return str.split(/[,\s]+/).map(s => s.trim()).filter(Boolean)
+    .map(Number).filter(n => !isNaN(n) && n >= 0);
+}
+const formatBanquets = arr => arr.join(', ');
+function calcTotal({ banquets = [], revenue = false, bonus = 0 }) {
+  let total = BASE;
+  for (const b of banquets) total += b >= 10000 ? 500 : 250;
+  if (revenue) total += 500;
+  total += bonus || 0;
+  return total;
+}
+function toast(msg, ms = 2200) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), ms);
+}
 let db;
-const DB_NAME = 'salaryDB';
-const STORE = 'shifts';
-
-function initDB() {
+function openDB() {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 1);
+    const req = indexedDB.open('salaryDB', 1);
     req.onupgradeneeded = e => {
       const d = e.target.result;
-      if (!d.objectStoreNames.contains(STORE)) {
-        d.createObjectStore(STORE, { keyPath: 'id', autoIncrement: true });
+      if (!d.objectStoreNames.contains('shifts')) {
+        d.createObjectStore('shifts', { keyPath: 'id', autoIncrement: true });
       }
     };
-    req.onsuccess = e => { db = e.target.result; resolve(); };
-    req.onerror = e => reject(e.target.error);
-  });
-}
-
-function dbAdd(shift) {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE, 'readwrite');
-    const req = tx.objectStore(STORE).add(shift);
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = e => { db = e.target.result; resolve(db); };
     req.onerror = () => reject(req.error);
   });
 }
-
-function dbGetAll() {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE, 'readonly');
-    const req = tx.objectStore(STORE).getAll();
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+function txStore(mode = 'readonly') { return db.transaction('shifts', mode).objectStore('shifts'); }
+function dbAdd(rec) {
+  return new Promise((res, rej) => {
+    const req = txStore('readwrite').add(rec);
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
   });
 }
-
+function dbAddMany(recs) {
+  if (!recs.length) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const tx = db.transaction('shifts', 'readwrite');
+    const store = tx.objectStore('shifts');
+    recs.forEach(r => store.add(r));
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+  });
+}
+function dbUpdate(rec) {
+  return new Promise((res, rej) => {
+    const req = txStore('readwrite').put(rec);
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+}
 function dbDelete(id) {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE, 'readwrite');
-    const req = tx.objectStore(STORE).delete(id);
-    req.onsuccess = () => resolve();
-    req.onerror = () => reject(req.error);
+  return new Promise((res, rej) => {
+    const req = txStore('readwrite').delete(id);
+    req.onsuccess = () => res();
+    req.onerror = () => rej(req.error);
   });
 }
-
 function dbClear() {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE, 'readwrite');
-    const req = tx.objectStore(STORE).clear();
-    req.onsuccess = () => resolve();
-    req.onerror = () => reject(req.error);
+  return new Promise((res, rej) => {
+    const req = txStore('readwrite').clear();
+    req.onsuccess = () => res();
+    req.onerror = () => rej(req.error);
   });
 }
-
-let viewYear = new Date().getFullYear();
-let viewMonth = new Date().getMonth();
-let revenueFlag = false;
-let banquetRows = [];
-
-const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
-
-function calcBanquet(amount) {
-  if (!amount || amount <= 0) return 0;
-  return amount < 10000 ? 250 : 500;
+function dbGetAll() {
+  return new Promise((res, rej) => {
+    const req = txStore().getAll();
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
 }
-
-function calcShift(shift) {
-  const base = 5000;
-  const banquets = (shift.banquets || []).reduce((s, a) => s + calcBanquet(a), 0);
-  const revenue = shift.revenue ? 500 : 0;
-  const bonus = shift.bonus || 0;
-  return { base, banquets, revenue, bonus, total: base + banquets + revenue + bonus };
+let currentDate = new Date();
+let allShifts = [];
+function monthKey(y, m) { return `${y}-${String(m + 1).padStart(2, '0')}`; }
+function shiftsOfMonth(shifts, y, m) {
+  const prefix = monthKey(y, m);
+  return shifts.filter(s => s.date.startsWith(prefix));
 }
-
-function fmt(n) {
-  return n.toLocaleString('ru-RU') + ' ₽';
-}
-
-async function render() {
-  document.getElementById('monthLabel').textContent = MONTHS[viewMonth] + ' ' + viewYear;
-  const all = await dbGetAll();
-  const prefix = viewYear + '-' + String(viewMonth + 1).padStart(2, '0');
-  const monthShifts = all
-    .filter(s => s.date && s.date.startsWith(prefix))
-    .sort((a, b) => b.date.localeCompare(a.date));
-
-  const list = document.getElementById('shiftsList');
-  let tot = { base:0, banquets:0, revenue:0, bonus:0, total:0 };
-
-  if (monthShifts.length === 0) {
-    list.innerHTML = '<div class="empty">Пока нет смен за этот месяц.<br>Нажмите «＋ Добавить смену»</div>';
-  } else {
-    list.innerHTML = monthShifts.map(s => {
-      const c = calcShift(s);
-      tot.base += c.base; tot.banquets += c.banquets;
-      tot.revenue += c.revenue; tot.bonus += c.bonus; tot.total += c.total;
-
-      const parts = [];
-      parts.push('База 5 000 ₽');
-      if (c.banquets > 0) {
-        const bn = (s.banquets || []).map(a => fmt(a)).join(', ');
-        parts.push('Банкеты: ' + bn + ' = +' + fmt(c.banquets));
-      }
-      if (c.revenue > 0) parts.push('Выручка +500 ₽');
-      if (c.bonus > 0) parts.push('Премия +' + fmt(c.bonus));
-
-      const d = new Date(s.date + 'T00:00:00');
-      const dateStr = d.getDate() + ' ' + MONTHS[d.getMonth()].toLowerCase();
-
-      return `<div class="shift-card">
-        <button class="del" onclick="delShift(${s.id})">✕</button>
-        <div class="shift-head">
-          <span class="date">${dateStr}</span>
-          <span class="sum">${fmt(c.total)}</span>
-        </div>
-        <div class="details">${parts.join('<br>')}</div>
-      </div>`;
-    }).join('');
-  }
-
-  document.getElementById('monthTotal').textContent = fmt(tot.total);
-  document.getElementById('statShifts').textContent = monthShifts.length;
-  document.getElementById('statBase').textContent = fmt(tot.base);
-  document.getElementById('statBanquet').textContent = fmt(tot.banquets);
-  document.getElementById('statRevenue').textContent = fmt(tot.revenue);
-  document.getElementById('statBonus').textContent = fmt(tot.bonus);
-}
-
-function openModal() {
-  const today = new Date();
-  document.getElementById('inpDate').value =
-    today.getFullYear() + '-' + String(today.getMonth()+1).padStart(2,'0') + '-' + String(today.getDate()).padStart(2,'0');
-  document.getElementById('inpBonus').value = '';
-  document.getElementById('banquetsList').innerHTML = '';
-  banquetRows = [];
-  revenueFlag = false;
-  setRevenue(false);
-  updatePreview();
-  document.getElementById('modalBg').classList.add('active');
-}
-
-function closeModal() {
-  document.getElementById('modalBg').classList.remove('active');
-}
-
-function setRevenue(v) {
-  revenueFlag = v;
-  document.getElementById('revNo').classList.toggle('active', !v);
-  document.getElementById('revYes').classList.toggle('active', v);
-  updatePreview();
-}
-
-function addBanquetRow() {
-  banquetRows.push('');
-  renderBanquetRows();
-  updatePreview();
-}
-
-function removeBanquetRow(i) {
-  banquetRows.splice(i, 1);
-  renderBanquetRows();
-  updatePreview();
-}
-
-function renderBanquetRows() {
-  const el = document.getElementById('banquetsList');
-  if (banquetRows.length === 0) { el.innerHTML = ''; return; }
-  el.innerHTML = banquetRows.map((val, i) =>
-    `<div class="banquet-item">
-      <input type="number" placeholder="Сумма банкета, ₽" min="0"
-        value="${val}" oninput="setBanquet(${i}, this.value)">
-      <button class="remove-b" onclick="removeBanquetRow(${i})">✕</button>
-    </div>`
-  ).join('');
-}
-
-function setBanquet(i, val) {
-  banquetRows[i] = val;
-  updatePreview();
-}
-
-function updatePreview() {
-  const banquets = banquetRows.reduce((s, v) => s + calcBanquet(parseFloat(v) || 0), 0);
-  const revenue = revenueFlag ? 500 : 0;
-  const bonus = parseFloat(document.getElementById('inpBonus').value) || 0;
-  const total = 5000 + banquets + revenue + bonus;
-
-  document.getElementById('prevBanquet').textContent = fmt(banquets);
-  document.getElementById('prevRevenue').textContent = fmt(revenue);
-  document.getElementById('prevBonus').textContent = fmt(bonus);
-  document.getElementById('prevTotal').textContent = fmt(total);
-}
-
-async function saveShift() {
-  const date = document.getElementById('inpDate').value;
-  if (!date) { showToast('Выберите дату'); return; }
-  const bonus = parseFloat(document.getElementById('inpBonus').value) || 0;
-  const banquets = banquetRows.map(v => parseFloat(v) || 0).filter(v => v > 0);
-
-  await dbAdd({ date, banquets, revenue: revenueFlag, bonus });
-  closeModal();
-  await render();
-  showToast('Смена сохранена ✓');
-}
-
-async function delShift(id) {
-  if (!confirm('Удалить смену?')) return;
-  await dbDelete(id);
-  await render();
-  showToast('Смена удалена');
-}
-
-function changeMonth(d) {
-  viewMonth += d;
-  if (viewMonth > 11) { viewMonth = 0; viewYear++; }
-  if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+async function refresh() {
+  allShifts = await dbGetAll();
   render();
 }
-
-async function exportCSV() {
-  const all = await dbGetAll();
-  const prefix = viewYear + '-' + String(viewMonth + 1).padStart(2, '0');
-  const monthShifts = all.filter(s => s.date && s.date.startsWith(prefix)).sort((a,b) => a.date.localeCompare(b.date));
-  if (monthShifts.length === 0) { showToast('Нет смен за этот месяц'); return; }
-
-  let csv = 'Дата;База;Банкеты;Выручка;Премия;Итого\n';
-  monthShifts.forEach(s => {
-    const c = calcShift(s);
-    csv += `${s.date};${c.base};${c.banquets};${c.revenue};${c.bonus};${c.total}\n`;
+function render() {
+  const y = currentDate.getFullYear();
+  const m = currentDate.getMonth();
+  document.getElementById('monthLabel').textContent =
+    currentDate.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+  const shifts = shiftsOfMonth(allShifts, y, m).sort((a, b) => a.date.localeCompare(b.date));
+  let accrued = 0, paid = 0;
+  for (const s of shifts) {
+    accrued += s.total;
+    if (s.paid) paid += s.total;
+  }
+  document.getElementById('sumAccrued').textContent = money(accrued);
+  document.getElementById('sumPaid').textContent = money(paid);
+  document.getElementById('sumRemaining').textContent = money(accrued - paid);
+  document.getElementById('markAllPaid').disabled = shifts.length === 0 || shifts.every(s => s.paid);
+  const list = document.getElementById('shiftList');
+  if (!shifts.length) {
+    list.innerHTML = '<div class="empty">Смен за этот месяц нет</div>';
+    return;
+  }
+  list.innerHTML = shifts.map(s => {
+    const date = parseLocalDate(s.date);
+    const dateLabel = date.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
+    const parts = [];
+    if (s.banquets?.length) parts.push(`Банкеты: ${s.banquets.map(b => fmt.format(b)).join(', ')}`);
+    if (s.revenue) parts.push('Выручка');
+    if (s.bonus) parts.push(`Премия: ${fmt.format(s.bonus)}`);
+    return `
+      <div class="shift ${s.paid ? 'paid' : ''}" data-id="${s.id}">
+        <button class="icons paid-toggle" data-action="toggle-paid" title="Отметить выплату">${s.paid ? '✅' : '⬜'}</button>
+        <div class="date">${dateLabel}</div>
+        <div class="info">${parts.join(' • ') || '—'}</div>
+        <div class="total">${money(s.total)}</div>
+        <div class="icons">
+          <button data-action="edit" title="Редактировать">✏️</button>
+          <button data-action="delete" title="Удалить">🗑</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+document.getElementById('shiftList').addEventListener('click', async e => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  const row = btn.closest('.shift');
+  const id = Number(row.dataset.id);
+  const rec = allShifts.find(s => s.id === id);
+  if (!rec) return;
+  const action = btn.dataset.action;
+  if (action === 'toggle-paid') {
+    rec.paid = !rec.paid;
+    await dbUpdate(rec);
+    await refresh();
+  } else if (action === 'edit') {
+    openShiftModal(rec);
+  } else if (action === 'delete') {
+    if (confirm(`Удалить смену за ${rec.date}?`)) {
+      await dbDelete(id);
+      await refresh();
+      toast('Смена удалена');
+    }
+  }
+});
+document.getElementById('prevMonth').onclick = () => {
+  currentDate.setMonth(currentDate.getMonth() - 1);
+  render();
+};
+document.getElementById('nextMonth').onclick = () => {
+  currentDate.setMonth(currentDate.getMonth() + 1);
+  render();
+};
+const shiftModal = document.getElementById('shiftModal');
+const shiftForm = document.getElementById('shiftForm');
+function openShiftModal(rec = null) {
+  document.getElementById('shiftModalTitle').textContent = rec ? 'Редактировать смену' : 'Новая смена';
+  document.getElementById('shiftId').value = rec?.id ?? '';
+  document.getElementById('shiftDate').value = rec?.date ?? todayStr();
+  document.getElementById('shiftBanquets').value = rec ? formatBanquets(rec.banquets || []) : '';
+  document.getElementById('shiftRevenue').checked = !!rec?.revenue;
+  document.getElementById('shiftBonus').value = rec?.bonus ?? 0;
+  updateShiftPreview();
+  shiftModal.classList.add('open');
+}
+function closeShiftModal() { shiftModal.classList.remove('open'); }
+function updateShiftPreview() {
+  const total = calcTotal({
+    banquets: parseBanquets(document.getElementById('shiftBanquets').value),
+    revenue: document.getElementById('shiftRevenue').checked,
+    bonus: Number(document.getElementById('shiftBonus').value) || 0,
   });
-  downloadFile(csv, 'salary_' + prefix + '.csv', 'text/csv;charset=utf-8');
-  showToast('CSV сохранён');
+  document.getElementById('shiftTotal').textContent = money(total);
 }
-
-async function exportJSON() {
-  const all = await dbGetAll();
-  if (all.length === 0) { showToast('Нет данных для бэкапа'); return; }
-  downloadFile(JSON.stringify(all, null, 2), 'salary_backup.json', 'application/json');
-  showToast('Резервная копия сохранена');
+['shiftBanquets', 'shiftRevenue', 'shiftBonus'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updateShiftPreview);
+});
+document.getElementById('shiftCancel').onclick = closeShiftModal;
+document.getElementById('addBtn').onclick = () => openShiftModal();
+shiftForm.onsubmit = async e => {
+  e.preventDefault();
+  const id = document.getElementById('shiftId').value;
+  const date = document.getElementById('shiftDate').value;
+  if (!date) return toast('Укажи дату');
+  if (date > todayStr()) return toast('Нельзя добавить смену на будущую дату');
+  const banquets = parseBanquets(document.getElementById('shiftBanquets').value);
+  const revenue = document.getElementById('shiftRevenue').checked;
+  const bonus = Number(document.getElementById('shiftBonus').value) || 0;
+  if (bonus < 0) return toast('Премия не может быть отрицательной');
+  const rec = { date, banquets, revenue, bonus, total: calcTotal({ banquets, revenue, bonus }) };
+  if (id) {
+    const existing = allShifts.find(s => s.id === Number(id));
+    rec.id = Number(id);
+    rec.paid = existing?.paid ?? false;
+    await dbUpdate(rec);
+    toast('Смена обновлена');
+  } else {
+    const dupes = allShifts.filter(s => s.date === date);
+    if (dupes.length) {
+      if (!confirm(`На ${date} уже есть смена (${dupes.length}). Заменить?`)) return;
+      for (const d of dupes) await dbDelete(d.id);
+    }
+    rec.paid = false;
+    await dbAdd(rec);
+    toast('Смена добавлена');
+  }
+  closeShiftModal();
+  await refresh();
+};
+const bulkModal = document.getElementById('bulkModal');
+document.getElementById('bulkBtn').onclick = () => {
+  document.getElementById('bulkFrom').value = todayStr();
+  document.getElementById('bulkTo').value = todayStr();
+  document.querySelectorAll('.weekdays input').forEach(cb => cb.checked = false);
+  document.getElementById('bulkBanquets').value = '';
+  document.getElementById('bulkRevenue').checked = false;
+  document.getElementById('bulkBonus').value = 0;
+  bulkModal.classList.add('open');
+  updateBulkPreview();
+};
+document.getElementById('bulkCancel').onclick = () => bulkModal.classList.remove('open');
+function getBulkDefaults() {
+  const banquets = parseBanquets(document.getElementById('bulkBanquets').value);
+  const revenue = document.getElementById('bulkRevenue').checked;
+  const bonus = Number(document.getElementById('bulkBonus').value) || 0;
+  return { banquets, revenue, bonus, total: calcTotal({ banquets, revenue, bonus }) };
 }
-
-function downloadFile(content, name, type) {
-  const blob = new Blob(['\ufeff' + content], { type });
+function getBulkDates() {
+  const from = document.getElementById('bulkFrom').value;
+  const to = document.getElementById('bulkTo').value;
+  if (!from || !to || from > to) return [];
+  const weekdays = new Set();
+  document.querySelectorAll('.weekdays input:checked').forEach(cb => weekdays.add(Number(cb.value)));
+  if (!weekdays.size) return [];
+  const result = [];
+  const d = parseLocalDate(from);
+  const end = parseLocalDate(to);
+  while (d <= end) {
+    if (weekdays.has(d.getDay())) result.push(formatDate(d));
+    d.setDate(d.getDate() + 1);
+  }
+  return result;
+}
+function updateBulkPreview() {
+  const dates = getBulkDates();
+  const defaults = getBulkDefaults();
+  const preview = document.getElementById('bulkPreview');
+  const conflictsEl = document.getElementById('bulkConflicts');
+  const submitBtn = document.getElementById('bulkSubmit');
+  if (!dates.length) {
+    preview.textContent = 'Выбери диапазон и дни недели';
+    conflictsEl.innerHTML = '';
+    submitBtn.disabled = true;
+    return;
+  }
+  const conflicts = dates.filter(d => allShifts.some(s => s.date === d));
+  const totalSum = defaults.total * dates.length;
+  preview.innerHTML = `Будет добавлено <strong>${dates.length}</strong> смен на сумму <strong>${money(totalSum)}</strong>`;
+  if (conflicts.length) {
+    conflictsEl.innerHTML = `
+      <div class="conflicts">
+        ⚠️ Конфликты (${conflicts.length}): ${conflicts.slice(0, 5).join(', ')}${conflicts.length > 5 ? '…' : ''}
+        <button type="button" class="ghost" id="bulkSkipBtn">Пропустить</button>
+        <button type="button" class="ghost" id="bulkOverwriteBtn">Перезаписать</button>
+      </div>
+    `;
+  } else {
+    conflictsEl.innerHTML = '';
+  }
+  submitBtn.disabled = false;
+}
+['bulkFrom', 'bulkTo', 'bulkBanquets', 'bulkRevenue', 'bulkBonus'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updateBulkPreview);
+});
+document.querySelectorAll('.weekdays input').forEach(cb => {
+  cb.addEventListener('change', updateBulkPreview);
+});
+let bulkMode = 'skip';
+document.getElementById('bulkConflicts').addEventListener('click', e => {
+  if (e.target.id === 'bulkSkipBtn') { bulkMode = 'skip'; e.target.textContent = '✓ Пропустить'; toast('Конфликты будут пропущены'); }
+  if (e.target.id === 'bulkOverwriteBtn') { bulkMode = 'overwrite'; e.target.textContent = '✓ Перезаписать'; toast('Конфликты будут перезаписаны'); }
+});
+document.getElementById('bulkForm').onsubmit = async e => {
+  e.preventDefault();
+  const dates = getBulkDates();
+  if (!dates.length) return;
+  const defaults = getBulkDefaults();
+  const conflictDates = new Set(dates.filter(d => allShifts.some(s => s.date === d)));
+  const recsToAdd = [];
+  if (bulkMode === 'overwrite' && conflictDates.size) {
+    for (const s of allShifts) if (conflictDates.has(s.date)) await dbDelete(s.id);
+  }
+  for (const date of dates) {
+    if (conflictDates.has(date) && bulkMode === 'skip') continue;
+    recsToAdd.push({
+      date, banquets: defaults.banquets, revenue: defaults.revenue,
+      bonus: defaults.bonus, total: defaults.total, paid: false,
+    });
+  }
+  if (!recsToAdd.length) { toast('Нечего добавлять — все даты пропущены'); return; }
+  await dbAddMany(recsToAdd);
+  bulkModal.classList.remove('open');
+  toast(`Добавлено смен: ${recsToAdd.length}`);
+  await refresh();
+};
+document.getElementById('markAllPaid').onclick = async () => {
+  const y = currentDate.getFullYear();
+  const m = currentDate.getMonth();
+  const shifts = shiftsOfMonth(allShifts, y, m).filter(s => !s.paid);
+  if (!shifts.length) return;
+  if (!confirm(`Отметить ${shifts.length} смен выплаченными?`)) return;
+  for (const s of shifts) { s.paid = true; await dbUpdate(s); }
+  await refresh();
+  toast('Все смены месяца выплачены');
+};
+document.getElementById('exportJson').onclick = async () => {
+  const data = await dbGetAll();
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url; a.download = name;
-  document.body.appendChild(a); a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-async function importJSON(e) {
+  a.href = url; a.download = `salary-backup-${todayStr()}.json`;
+  a.click(); URL.revokeObjectURL(url);
+};
+document.getElementById('exportCsv').onclick = async () => {
+  const data = await dbGetAll();
+  const esc = v => `"${String(v).replace(/"/g, '""')}"`;
+  const header = ['date','banquets','revenue','bonus','total','paid'];
+  const rows = data.map(r => [
+    r.date, (r.banquets || []).join(';'), r.revenue ? '1' : '0',
+    r.bonus, r.total, r.paid ? '1' : '0'
+  ].map(esc).join(','));
+  const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `salary-${todayStr()}.csv`;
+  a.click(); URL.revokeObjectURL(url);
+};
+document.getElementById('importBtn').onclick = () => document.getElementById('importFile').click();
+document.getElementById('importFile').onchange = async e => {
   const file = e.target.files[0];
   if (!file) return;
-  const text = await file.text();
   try {
+    let text = await file.text();
+    text = text.replace(/^\uFEFF/, '');
     const data = JSON.parse(text);
-    if (!Array.isArray(data)) throw new Error('Неверный формат');
+    if (!Array.isArray(data)) throw new Error('Ожидался массив');
     if (!confirm(`Импортировать ${data.length} смен? Текущие данные будут удалены.`)) return;
     await dbClear();
-    for (const s of data) {
-      await dbAdd({
-        date: s.date,
-        banquets: s.banquets || [],
-        revenue: !!s.revenue,
-        bonus: s.bonus || 0
-      });
-    }
-    await render();
-    showToast('Импорт завершён ✓');
+    const clean = data.map(r => ({
+      date: r.date,
+      banquets: Array.isArray(r.banquets) ? r.banquets : [],
+      revenue: !!r.revenue,
+      bonus: Number(r.bonus) || 0,
+      total: Number(r.total) || calcTotal(r),
+      paid: !!r.paid,
+    }));
+    await dbAddMany(clean);
+    await refresh();
+    toast(`Импортировано: ${clean.length}`);
   } catch (err) {
-    showToast('Ошибка импорта: ' + err.message);
+    toast('Ошибка импорта: ' + err.message);
   }
   e.target.value = '';
-}
-
-function showToast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2000);
-}
-
-initDB().then(() => {
-  render();
-}).catch(err => {
-  alert('Ошибка базы данных: ' + err.message);
-});
-
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
-}
+};
+document.getElementById('clearAll').onclick = async () => {
+  if (!confirm('Удалить все смены без возможности восстановления?')) return;
+  await dbClear();
+  await refresh();
+  toast('Все данные удалены');
+};
+(async () => {
+  await openDB();
+  await refresh();
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
 </script>
 </body>
 </html>
