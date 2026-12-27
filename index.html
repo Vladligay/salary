@@ -120,7 +120,7 @@
   <button class="primary" id="addBtn">+ Смена</button>
   <button class="primary" id="bulkBtn">+ Несколько смен</button>
   <button class="good" id="markAllPaid">✓ Отметить всё выплаченным</button>
-  <button class="ghost" id="copyReport">📋 Скопировать отчёт</button>
+  <button class="ghost" id="copyReport" title="Скопировать отчёт по неоплаченным сменам">📋 Скопировать отчёт</button>
 </div>
 
 <div id="shiftList"></div>
@@ -540,9 +540,11 @@ document.getElementById('markAllPaid').onclick = async () => {
   await refresh();
   toast('Все смены месяца выплачены');
 };
-/* ===== Генерация текстового отчёта для копирования ===== */
+/* ===== Генерация текстового отчёта по НЕОПЛАЧЕННЫМ сменам ===== */
 function generateReport(shifts) {
-  const sorted = [...shifts].sort((a, b) => a.date.localeCompare(b.date));
+  const unpaid = shifts.filter(s => !s.paid);
+  if (!unpaid.length) return '';
+  const sorted = [...unpaid].sort((a, b) => a.date.localeCompare(b.date));
   const monthLabel = currentDate.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
   const dd = s => String(parseLocalDate(s.date).getDate()).padStart(2, '0');
   const dm = s => {
@@ -550,7 +552,7 @@ function generateReport(shifts) {
     return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}`;
   };
   const lines = [];
-  lines.push(`📅 Отчёт за ${monthLabel}`);
+  lines.push(`📅 Отчёт за ${monthLabel} (неоплаченные смены)`);
   lines.push('');
   lines.push(`1. Смены: ${sorted.length}`);
   lines.push(`Даты: ${sorted.map(dd).join(', ')}`);
@@ -599,14 +601,14 @@ function generateReport(shifts) {
 
   const total = sorted.reduce((sum, s) => sum + s.total, 0);
   lines.push('─────────────────');
-  lines.push(`ИТОГО: ${fmt.format(total)} ₽`);
+  lines.push(`ИТОГО К ВЫПЛАТЕ: ${fmt.format(total)} ₽`);
   return lines.join('\n');
 }
 document.getElementById('copyReport').onclick = async () => {
   const y = currentDate.getFullYear();
   const m = currentDate.getMonth();
-  const shifts = shiftsOfMonth(allShifts, y, m);
-  if (!shifts.length) { toast('Смен за этот месяц нет'); return; }
+  const shifts = shiftsOfMonth(allShifts, y, m).filter(s => !s.paid);
+  if (!shifts.length) { toast('Нет неоплаченных смен за этот месяц'); return; }
   const text = generateReport(shifts);
   try {
     await navigator.clipboard.writeText(text);
