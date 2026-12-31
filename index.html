@@ -141,6 +141,9 @@
       <label>Дата
         <input type="date" id="shiftDate" required>
       </label>
+      <label>База за смену, ₽
+        <input type="number" id="shiftBase" min="0" step="100" value="5000">
+      </label>
       <label>Банкеты (суммы через запятую)
         <input type="text" id="shiftBanquets" placeholder="15000, 8000">
       </label>
@@ -180,6 +183,9 @@
         <label><input type="checkbox" value="6"> Сб</label>
         <label><input type="checkbox" value="0"> Вс</label>
       </div>
+      <label>База за смену, ₽
+        <input type="number" id="bulkBase" min="0" step="100" value="5000">
+      </label>
       <label>Банкеты по умолчанию (через запятую)
         <input type="text" id="bulkBanquets" placeholder="15000">
       </label>
@@ -222,8 +228,11 @@ function parseBanquets(str) {
     .map(Number).filter(n => !isNaN(n) && n >= 0);
 }
 const formatBanquets = arr => arr.join(', ');
-function calcTotal({ banquets = [], revenue = false, bonus = 0 }) {
-  let total = BASE;
+function getBase(s) {
+  return (s && typeof s.base === 'number' && isFinite(s.base)) ? s.base : BASE;
+}
+function calcTotal({ base = BASE, banquets = [], revenue = false, bonus = 0 }) {
+  let total = base;
   for (const b of banquets) total += b >= 10000 ? 500 : 250;
   if (revenue) total += 500;
   total += bonus || 0;
@@ -331,6 +340,8 @@ function render() {
     const date = parseLocalDate(s.date);
     const dateLabel = date.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
     const parts = [];
+    const base = getBase(s);
+    if (base !== BASE) parts.push(`База: ${fmt.format(base)}`);
     if (s.banquets?.length) parts.push(`Банкеты: ${s.banquets.map(b => fmt.format(b)).join(', ')}`);
     if (s.revenue) parts.push('Выручка');
     if (s.bonus) parts.push(`Премия: ${fmt.format(s.bonus)}`);
@@ -384,6 +395,7 @@ function openShiftModal(rec = null) {
   document.getElementById('shiftModalTitle').textContent = rec ? 'Редактировать смену' : 'Новая смена';
   document.getElementById('shiftId').value = rec?.id ?? '';
   document.getElementById('shiftDate').value = rec?.date ?? todayStr();
+  document.getElementById('shiftBase').value = rec ? getBase(rec) : BASE;
   document.getElementById('shiftBanquets').value = rec ? formatBanquets(rec.banquets || []) : '';
   document.getElementById('shiftRevenue').checked = !!rec?.revenue;
   document.getElementById('shiftBonus').value = rec?.bonus ?? 0;
@@ -393,13 +405,14 @@ function openShiftModal(rec = null) {
 function closeShiftModal() { shiftModal.classList.remove('open'); }
 function updateShiftPreview() {
   const total = calcTotal({
+    base: Number(document.getElementById('shiftBase').value) || 0,
     banquets: parseBanquets(document.getElementById('shiftBanquets').value),
     revenue: document.getElementById('shiftRevenue').checked,
     bonus: Number(document.getElementById('shiftBonus').value) || 0,
   });
   document.getElementById('shiftTotal').textContent = money(total);
 }
-['shiftBanquets', 'shiftRevenue', 'shiftBonus'].forEach(id => {
+['shiftBase', 'shiftBanquets', 'shiftRevenue', 'shiftBonus'].forEach(id => {
   document.getElementById(id).addEventListener('input', updateShiftPreview);
 });
 document.getElementById('shiftCancel').onclick = closeShiftModal;
@@ -410,11 +423,13 @@ shiftForm.onsubmit = async e => {
   const date = document.getElementById('shiftDate').value;
   if (!date) return toast('Укажи дату');
   if (date > todayStr()) return toast('Нельзя добавить смену на будущую дату');
+  const base = Number(document.getElementById('shiftBase').value);
+  if (!isFinite(base) || base < 0) return toast('База не может быть отрицательной');
   const banquets = parseBanquets(document.getElementById('shiftBanquets').value);
   const revenue = document.getElementById('shiftRevenue').checked;
   const bonus = Number(document.getElementById('shiftBonus').value) || 0;
   if (bonus < 0) return toast('Премия не может быть отрицательной');
-  const rec = { date, banquets, revenue, bonus, total: calcTotal({ banquets, revenue, bonus }) };
+  const rec = { date, base, banquets, revenue, bonus, total: calcTotal({ base, banquets, revenue, bonus }) };
   if (id) {
     const existing = allShifts.find(s => s.id === Number(id));
     rec.id = Number(id);
@@ -439,6 +454,7 @@ document.getElementById('bulkBtn').onclick = () => {
   document.getElementById('bulkFrom').value = todayStr();
   document.getElementById('bulkTo').value = todayStr();
   document.querySelectorAll('.weekdays input').forEach(cb => cb.checked = false);
+  document.getElementById('bulkBase').value = BASE;
   document.getElementById('bulkBanquets').value = '';
   document.getElementById('bulkRevenue').checked = false;
   document.getElementById('bulkBonus').value = 0;
@@ -447,10 +463,11 @@ document.getElementById('bulkBtn').onclick = () => {
 };
 document.getElementById('bulkCancel').onclick = () => bulkModal.classList.remove('open');
 function getBulkDefaults() {
+  const base = Number(document.getElementById('bulkBase').value) || 0;
   const banquets = parseBanquets(document.getElementById('bulkBanquets').value);
   const revenue = document.getElementById('bulkRevenue').checked;
   const bonus = Number(document.getElementById('bulkBonus').value) || 0;
-  return { banquets, revenue, bonus, total: calcTotal({ banquets, revenue, bonus }) };
+  return { base, banquets, revenue, bonus, total: calcTotal({ base, banquets, revenue, bonus }) };
 }
 function getBulkDates() {
   const from = document.getElementById('bulkFrom').value;
@@ -496,7 +513,7 @@ function updateBulkPreview() {
   }
   submitBtn.disabled = false;
 }
-['bulkFrom', 'bulkTo', 'bulkBanquets', 'bulkRevenue', 'bulkBonus'].forEach(id => {
+['bulkFrom', 'bulkTo', 'bulkBase', 'bulkBanquets', 'bulkRevenue', 'bulkBonus'].forEach(id => {
   document.getElementById(id).addEventListener('input', updateBulkPreview);
 });
 document.querySelectorAll('.weekdays input').forEach(cb => {
@@ -520,7 +537,7 @@ document.getElementById('bulkForm').onsubmit = async e => {
   for (const date of dates) {
     if (conflictDates.has(date) && bulkMode === 'skip') continue;
     recsToAdd.push({
-      date, banquets: defaults.banquets, revenue: defaults.revenue,
+      date, base: defaults.base, banquets: defaults.banquets, revenue: defaults.revenue,
       bonus: defaults.bonus, total: defaults.total, paid: false,
     });
   }
@@ -556,6 +573,17 @@ function generateReport(shifts) {
   lines.push('');
   lines.push(`1. Смены: ${sorted.length}`);
   lines.push(`Даты: ${sorted.map(dd).join(', ')}`);
+
+  const customBaseShifts = sorted.filter(s => getBase(s) !== BASE);
+  if (customBaseShifts.length) {
+    lines.push('База (отличается от 5 000 ₽):');
+    let totalCustomBase = 0;
+    for (const s of customBaseShifts) {
+      const b = getBase(s);
+      totalCustomBase += b;
+      lines.push(`• ${dm(s)} — ${fmt.format(b)} ₽`);
+    }
+  }
   lines.push('');
 
   const banquetShifts = sorted.filter(s => s.banquets?.length);
@@ -640,9 +668,9 @@ document.getElementById('exportJson').onclick = async () => {
 document.getElementById('exportCsv').onclick = async () => {
   const data = await dbGetAll();
   const esc = v => `"${String(v).replace(/"/g, '""')}"`;
-  const header = ['date','banquets','revenue','bonus','total','paid'];
+  const header = ['date','base','banquets','revenue','bonus','total','paid'];
   const rows = data.map(r => [
-    r.date, (r.banquets || []).join(';'), r.revenue ? '1' : '0',
+    r.date, getBase(r), (r.banquets || []).join(';'), r.revenue ? '1' : '0',
     r.bonus, r.total, r.paid ? '1' : '0'
   ].map(esc).join(','));
   const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
@@ -663,14 +691,21 @@ document.getElementById('importFile').onchange = async e => {
     if (!Array.isArray(data)) throw new Error('Ожидался массив');
     if (!confirm(`Импортировать ${data.length} смен? Текущие данные будут удалены.`)) return;
     await dbClear();
-    const clean = data.map(r => ({
-      date: r.date,
-      banquets: Array.isArray(r.banquets) ? r.banquets : [],
-      revenue: !!r.revenue,
-      bonus: Number(r.bonus) || 0,
-      total: Number(r.total) || calcTotal(r),
-      paid: !!r.paid,
-    }));
+    const clean = data.map(r => {
+      const base = (r.base != null && !isNaN(Number(r.base))) ? Number(r.base) : BASE;
+      const banquets = Array.isArray(r.banquets) ? r.banquets : [];
+      const revenue = !!r.revenue;
+      const bonus = Number(r.bonus) || 0;
+      return {
+        date: r.date,
+        base,
+        banquets,
+        revenue,
+        bonus,
+        total: Number(r.total) || calcTotal({ base, banquets, revenue, bonus }),
+        paid: !!r.paid,
+      };
+    });
     await dbAddMany(clean);
     await refresh();
     toast(`Импортировано: ${clean.length}`);
