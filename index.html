@@ -142,7 +142,7 @@
         <input type="date" id="shiftDate" required>
       </label>
       <label>База за смену, ₽
-        <input type="number" id="shiftBase" min="0" step="100" value="5000">
+        <input type="number" id="shiftBase" min="0" step="1" value="5000" onfocus="this.select()">
       </label>
       <label>Банкеты (суммы через запятую)
         <input type="text" id="shiftBanquets" placeholder="15000, 8000">
@@ -152,7 +152,7 @@
         Выручка (+500 ₽)
       </label>
       <label>Премия, ₽
-        <input type="number" id="shiftBonus" min="0" value="0">
+        <input type="number" id="shiftBonus" min="0" value="0" onfocus="this.select()">
       </label>
       <div class="preview">Итог: <strong id="shiftTotal">5 000 ₽</strong></div>
       <div class="modal-actions">
@@ -184,7 +184,7 @@
         <label><input type="checkbox" value="0"> Вс</label>
       </div>
       <label>База за смену, ₽
-        <input type="number" id="bulkBase" min="0" step="100" value="5000">
+        <input type="number" id="bulkBase" min="0" step="1" value="5000" onfocus="this.select()">
       </label>
       <label>Банкеты по умолчанию (через запятую)
         <input type="text" id="bulkBanquets" placeholder="15000">
@@ -194,7 +194,7 @@
         Выручка (+500 ₽) во все смены
       </label>
       <label>Премия по умолчанию, ₽
-        <input type="number" id="bulkBonus" min="0" value="0">
+        <input type="number" id="bulkBonus" min="0" value="0" onfocus="this.select()">
       </label>
       <div class="preview" id="bulkPreview">Выбери диапазон и дни</div>
       <div id="bulkConflicts"></div>
@@ -577,11 +577,8 @@ function generateReport(shifts) {
   const customBaseShifts = sorted.filter(s => getBase(s) !== BASE);
   if (customBaseShifts.length) {
     lines.push('База (отличается от 5 000 ₽):');
-    let totalCustomBase = 0;
     for (const s of customBaseShifts) {
-      const b = getBase(s);
-      totalCustomBase += b;
-      lines.push(`• ${dm(s)} — ${fmt.format(b)} ₽`);
+      lines.push(`• ${dm(s)} — ${fmt.format(getBase(s))} ₽`);
     }
   }
   lines.push('');
